@@ -1661,7 +1661,7 @@
         function openQuestionImportMenu() { const i = document.getElementById('question-import-file'); i.value = ''; i.click(); }
         function getQuestionTemplateRows() { return [{id:1,type:'PG',section:'Pilihan Ganda',points:3,question:'Contoh soal?',option_a:'A',option_b:'B',option_c:'C',option_d:'D',option_e:'E',answer:'B',pembahasan:'Pembahasan.'}]; }
         function downloadQuestionTemplateExcel() { if (!window.XLSX) return alert('Excel lib belum tersedia.'); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(getQuestionTemplateRows()), 'Template'); XLSX.writeFile(wb, 'Template_Soal.xlsx'); }
-        async function downloadQuestionTemplateWord() {
+                async function downloadQuestionTemplateWord() {
             if (!window.docx) return alert('Library Word belum tersedia. Pastikan terhubung internet.');
             var D = window.docx;
             var Document = D.Document, Packer = D.Packer, Paragraph = D.Paragraph, TextRun = D.TextRun;
@@ -1700,8 +1700,9 @@
                     var val = r['option_' + letter.toLowerCase()] || '';
                     if (val) children.push(new Paragraph({ children: [new TextRun({ text: letter + '. ' + val })] }));
                 });
-                children.push(new Paragraph({ children: [new TextRun({ text: 'Jawaban: ' + r.answer, bold: true, color: '0D9488' })] });
-                children.push(new Paragraph({ children: [new TextRun({ text: 'Pembahasan: ' + r.pembahasan })] });
+                children.push(new Paragraph({ children: [new TextRun({ text: 'Jawaban: ' + r.answer, bold: true, color: '0D9488' })] }));
+                // BARIS INI YANG SEBELUMNYA KURANG KURUNG, SEKARANG SUDAH DIPERBAIKI:
+                children.push(new Paragraph({ children: [new TextRun({ text: 'Pembahasan: ' + r.pembahasan })] }));
                 if (i < rows.length - 1) {
                     children.push(new Paragraph({ children: [new TextRun({ text: '===', bold: true, color: 'EF4444' })], alignment: AlignmentType.CENTER, spacing: { before: 200, after: 200 } }));
                 }
@@ -1720,6 +1721,7 @@
             a.click();
             URL.revokeObjectURL(a.href);
         }
+
         function normalizeImportedQuestion(raw,index) {
             const get=(...keys)=>{for(const k of keys){if(raw[k]!==undefined&&raw[k]!==null&&String(raw[k]).trim()!=='')return String(raw[k]).trim();}return '';};
             let type=get('type','jenis').toUpperCase().replace('PILIHAN GANDA KOMPLEKS','PGK').replace('PILIHAN GANDA','PG').replace('BENAR/SALAH','BS').replace('BENAR SALAH','BS');
@@ -1951,7 +1953,12 @@
                 try {
                     const data = JSON.parse(saved);
                     studentData = data.studentData || { name: '', class: '', no: '' };
-                    const docId = `${activeQuestionPackageId}_${studentData.class}_${studentData.no}_${studentData.name.replace(/\s+/g,'_').toLowerCase()}`;
+                    
+                    // Tambahkan keamanan agar tidak error jika name/class/no kosong
+                    const sName = (studentData.name || '').replace(/\s+/g,'_').toLowerCase();
+                    const sClass = studentData.class || '';
+                    const sNo = studentData.no || '';
+                    const docId = `${activeQuestionPackageId}_${sClass}_${sNo}_${sName}`;
                     
                     const cloudDataExists = allSubmissions.some(s => s.docId === docId);
                     
@@ -1969,7 +1976,10 @@
                     if (data.scores) {
                         showResults(data.scores, data.autoSubmitted, data.autoSubmitReason);
                     }
-                } catch (e) {}
+                } catch (e) {
+                    console.error("Error checking attempt:", e);
+                    localStorage.removeItem(STORAGE_KEY); // Hapus data rusak agar tidak ngeblok
+                }
             }
         }
 
