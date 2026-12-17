@@ -4,7 +4,7 @@ Aplikasi web Portal Ujian Kompetensi Pegawai berbasis HTML, CSS, dan JavaScript,
 
 ## Isi paket
 
-- `index.html` — aplikasi utama (versi 5).
+- `index.html` — aplikasi utama (versi 6) dengan konfigurasi Supabase bawaan.
 - `supabase/02_setup_auth_admin.sql` — tabel role dan kebijakan akses admin/HRD.
 - `supabase/03_perbaikan_bank_soal.sql` — penyesuaian kolom dan indeks unik bank soal.
 - `docs/PANDUAN_DEPLOY_GITHUB_PAGES.md` — panduan publikasi ke GitHub Pages.
@@ -56,12 +56,11 @@ DO UPDATE SET role = EXCLUDED.role;
 ### Uji lokal
 
 - Ekstrak ZIP.
-- Buka `index.html` melalui browser modern.
-- Pada menu Pengaturan/Koneksi Supabase, masukkan:
-  - Project URL, misalnya `https://PROJECT_REF.supabase.co`
-  - Publishable key atau anon key (legacy).
-- Simpan dan lakukan tes koneksi.
-- Login menggunakan akun Supabase yang sudah diberi role admin.
+- Buka `index.html` melalui browser modern atau deploy ke GitHub Pages.
+- Aplikasi sudah memiliki Project URL dan anon key bawaan, sehingga tidak perlu memasukkan API key sebelum login.
+- Login menggunakan akun Supabase Auth yang sudah diberi role `admin` atau `hrd`.
+- Jika URL atau key berubah, admin dapat membukanya melalui Pengaturan → Koneksi Supabase, mengganti nilainya, menguji koneksi, lalu menyimpan.
+- Tombol **Pulihkan Konfigurasi Bawaan** menghapus konfigurasi pengganti di browser dan mengembalikan konfigurasi bawaan aplikasi.
 
 Jangan memasukkan `service_role` atau secret key ke aplikasi browser.
 
@@ -85,4 +84,4 @@ Jangan memasukkan `service_role` atau secret key ke aplikasi browser.
 
 ## Versi
 
-Paket aplikasi ini menggunakan file aplikasi `Portal_Ujian_Kompetensi_Pegawai_Supabase_v5.html` sebagai basis, yang disalin menjadi `index.html` agar langsung dikenali GitHub Pages.
+Paket aplikasi ini menggunakan aplikasi Supabase v6. `index.html` berada di root agar langsung dikenali GitHub Pages.

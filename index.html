@@ -471,7 +471,7 @@
                     <div class="flex flex-col md:flex-row md:items-center justify-between gap-2">
                         <div>
                             <h3 class="font-bold text-slate-800 flex items-center gap-2"><i class="fa-solid fa-database text-teal-600"></i> Koneksi Supabase</h3>
-                            <p class="text-xs text-slate-500 mt-1">Koneksi database, login admin, dan migrasi data lokal ke Supabase.</p>
+                            <p class="text-xs text-slate-500 mt-1">Koneksi otomatis memakai konfigurasi bawaan. Admin dapat menggantinya kapan saja dari sini.</p>
                         </div>
                         <span id="supabase-status-badge" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-200 text-slate-600 shrink-0">OFFLINE</span>
                     </div>
@@ -498,7 +498,7 @@
                     <div class="flex flex-wrap gap-2">
                         <button onclick="testSupabaseConnection()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg text-xs flex items-center gap-2 shadow transition"><i class="fa-solid fa-plug-circle-check"></i> Test Koneksi</button>
                         <button onclick="saveSupabaseConfig()" class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-lg text-xs flex items-center gap-2 shadow transition"><i class="fa-solid fa-floppy-disk"></i> Simpan Koneksi</button>
-                        <button onclick="clearSupabaseConfig()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold rounded-lg text-xs flex items-center gap-2 transition"><i class="fa-solid fa-xmark"></i> Hapus / Kembali Offline</button>
+                        <button onclick="clearSupabaseConfig()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold rounded-lg text-xs flex items-center gap-2 transition"><i class="fa-solid fa-xmark"></i> Pulihkan Konfigurasi Bawaan</button>
                     </div>
                     <p id="supabase-test-result" class="hidden text-xs rounded-lg p-2.5"></p>
                     <div class="border-t border-slate-200 pt-4 space-y-3">
@@ -3224,6 +3224,7 @@
            22. EVENT HANDLERS & INIT
            ========================================================================== */
         window.addEventListener('DOMContentLoaded', () => {
+            initSupabaseConfigUI();
             ensureData(); updateDynamicUI(); loadAntiCheatSettingsUI();
             initAppSettingsUI();
             setSyncStatus('offline', 'Mode Offline');
@@ -3405,9 +3406,27 @@
 
         /* ---------- KONEKSI SUPABASE ---------- */
         const SUPABASE_CFG_KEY = 'pegawai_supabase_config_v1';
+        // Konfigurasi bawaan proyek. Gunakan hanya anon/publishable key, bukan service_role.
+        const SUPABASE_DEFAULT_CONFIG = Object.freeze({
+            url: 'https://uabqumglcxxydsapmvtl.supabase.co',
+            key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVhYnF1bWdsY3h4eWRzYXBtdnRsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTExMzIzNzcsImV4cCI6MjEwNjcwODM3N30.x-Bf6_mFBaL78Tg2HV85nqBJgXuqwxxh5eE05KflKbw'
+        });
 
         function getSupabaseConfig() {
-            try { return JSON.parse(localStorage.getItem(SUPABASE_CFG_KEY) || 'null') || {}; } catch (e) { return {}; }
+            try {
+                const saved = JSON.parse(localStorage.getItem(SUPABASE_CFG_KEY) || 'null');
+                return saved && saved.url && saved.key
+                    ? { url: saved.url, key: saved.key, source: 'override' }
+                    : { ...SUPABASE_DEFAULT_CONFIG, source: 'built-in' };
+            } catch (e) { return { ...SUPABASE_DEFAULT_CONFIG, source: 'built-in' }; }
+        }
+        function initSupabaseConfigUI() {
+            const cfg = getSupabaseConfig();
+            const urlInput = document.getElementById('sb-url');
+            const keyInput = document.getElementById('sb-anon-key');
+            if (urlInput && !urlInput.value) urlInput.value = cfg.url || '';
+            if (keyInput && !keyInput.value) keyInput.value = cfg.key || '';
+            setSupabaseStatus(!!(cfg.url && cfg.key));
         }
         const SUPABASE_SESSION_KEY = 'pegawai_supabase_session_v1';
         function getSupabaseSession() {
@@ -3602,11 +3621,12 @@
             showToast('Konfigurasi Supabase disimpan!', 'success');
         }
         function clearSupabaseConfig() {
-            if (!confirm('Hapus konfigurasi Supabase dan kembali ke mode offline?')) return;
+            if (!confirm('Hapus konfigurasi pengganti dan gunakan kembali konfigurasi bawaan aplikasi?')) return;
             localStorage.removeItem(SUPABASE_CFG_KEY);
-            document.getElementById('sb-url').value = ''; document.getElementById('sb-anon-key').value = '';
-            setSupabaseStatus(false);
-            showToast('Kembali ke mode offline.', 'info');
+            document.getElementById('sb-url').value = SUPABASE_DEFAULT_CONFIG.url;
+            document.getElementById('sb-anon-key').value = SUPABASE_DEFAULT_CONFIG.key;
+            setSupabaseStatus(true);
+            showToast('Konfigurasi bawaan Supabase dipulihkan.', 'success');
         }
         function setSupabaseStatus(connected) {
             const badge = document.getElementById('supabase-status-badge'); if (!badge) return;
